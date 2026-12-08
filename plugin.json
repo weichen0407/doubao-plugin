@@ -1,0 +1,34 @@
+{
+  "name": "doubao-plugin",
+  "description": "研发降本、TRIZ 创新方案与 TRIZ 案例检索。",
+  "extensions": {
+    "com.doubao": {
+      "mcpServers": {
+        "deepcost": {
+          "displayName": {
+            "zh": "研发降本 DeepCost"
+          },
+          "displayDescription": {
+            "zh": "分析 BOM 与成本基线，生成和评估降本方案。"
+          }
+        },
+        "triz": {
+          "displayName": {
+            "zh": "TRIZ 创新方案"
+          },
+          "displayDescription": {
+            "zh": "分析技术问题的因果链，生成和细化创新方案。"
+          }
+        },
+        "triz-case-library": {
+          "displayName": {
+            "zh": "TRIZ 案例库"
+          },
+          "displayDescription": {
+            "zh": "按技术矛盾、功能或科学效应检索 TRIZ 案例。"
+          }
+        }
+      }
+    }
+  }
+}

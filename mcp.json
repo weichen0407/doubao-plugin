@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "deepcost": {
+      "type": "streamable-http",
+      "url": "https://stage-ai-fabric.zhihuiya.com/mcp/codex-plugin-mcp-deepcost?APP_ID=Patsnap"
+    },
+    "triz": {
+      "type": "streamable-http",
+      "url": "https://stage-ai-fabric.zhihuiya.com/mcp/codex-plugin-mcp-triz-solution?APP_ID=Patsnap"
+    },
+    "triz-case-library": {
+      "type": "streamable-http",
+      "url": "https://stage-ai-fabric.zhihuiya.com/mcp/codex-plugin-mcp-triz-case-library?APP_ID=Patsnap"
+    }
+  }
+}
