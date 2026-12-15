@@ -17,6 +17,7 @@ const DEFAULT_FIELDS = {
   summary: '方案摘要',
   topIdea: '首选方案',
   evidence: '证据',
+  additionalContext: '补充上下文',
   ideaId: 'idea_id',
   updatedAt: '回执时间'
 };
@@ -27,6 +28,7 @@ const DEFAULT_STATUS = {
   done: '完成',
   failed: '失败'
 };
+const FAILURE_EVIDENCE_PREFIX = '失败：';
 
 function loadConfig() {
   let configText;
@@ -368,7 +370,7 @@ async function runOne(recordId, opts = {}) {
   } catch (err) {
     await updateRecord(appToken, tableId, recordId, {
       [F.status]: cfg.statusValues.failed,
-      [F.evidence]: clip(`失败：${err.message}`, 900),
+      [F.evidence]: clip(FAILURE_EVIDENCE_PREFIX + err.message, 900),
       [F.updatedAt]: nowText()
     }).catch(() => {});
     log(`✖ 失败 ${recordId}：${err.message}`);
@@ -422,6 +424,41 @@ const TOOLS = [
         source: '多维表格',
         stats: computeStats(limited),
         rows: limited
+      };
+    }
+  },
+  {
+    name: 'task_context',
+    title: '读取课题对话上下文',
+    description: '按记录 ID 读取飞书任务的最新问题原文、候选数、摘要、参考专利和人工补充上下文。',
+    annotations: { readOnlyHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: { record_id: { type: 'string', description: 'TRIZ 任务记录 ID。' } },
+      required: ['record_id']
+    },
+    handler: async (args) => {
+      const recordId = typeof args?.record_id === 'string' ? args.record_id.trim() : '';
+      if (!/^[A-Za-z0-9_-]+$/.test(recordId)) throw new Error('读取课题需要有效的 record_id');
+
+      const { appToken, tableId } = cfg.feishu;
+      const data = await feishu(
+        'GET',
+        `/open-apis/bitable/v1/apps/${appToken}/tables/${tableId}/records/${encodeURIComponent(recordId)}`
+      );
+      const record = data?.record;
+      if (record?.record_id !== recordId) throw new Error('找不到该课题记录');
+
+      const row = rowFromRecord(record);
+      const evidence = String(asText(record.fields?.[cfg.fields.evidence]));
+      return {
+        record_id: row.record_id,
+        title: row.title,
+        problem: row.problem,
+        count: row.count,
+        summary: row.summary,
+        referencePatents: evidence.startsWith(FAILURE_EVIDENCE_PREFIX) ? '' : evidence,
+        additionalContext: asText(record.fields?.[cfg.fields.additionalContext])
       };
     }
   },
@@ -552,12 +589,7 @@ async function handleRpc(msg) {
   if (method === 'ping') return rpcResult(id, {});
   if (method === 'tools/list') {
     return rpcResult(id, {
-      tools: TOOLS.map((t) => ({
-        name: t.name,
-        title: t.title,
-        description: t.description,
-        inputSchema: t.inputSchema
-      }))
+      tools: TOOLS.map(({ handler, ...tool }) => tool)
     });
   }
   if (method === 'tools/call') {
@@ -682,6 +714,7 @@ const TABLE_SCHEMA = (F, S) => ({
       { field_name: F.summary, type: 1 },
       { field_name: F.topIdea, type: 1 },
       { field_name: F.evidence, type: 1 },
+      { field_name: F.additionalContext, type: 1 },
       { field_name: F.ideaId, type: 1 },
       { field_name: F.updatedAt, type: 1 }
     ]
@@ -760,9 +793,10 @@ async function cmdInit() {
     console.log('✔ 新建多维表格:', appToken);
   }
 
-  const created = await feishu('POST', `/open-apis/bitable/v1/apps/${appToken}/tables`, TABLE_SCHEMA(F, S));
+  const schema = TABLE_SCHEMA(F, S);
+  const created = await feishu('POST', `/open-apis/bitable/v1/apps/${appToken}/tables`, schema);
   const tableId = created.table_id || created.table?.table_id;
-  console.log('✔ 新建数据表:', tableId, `（字段 ${created.table?.fields?.length || 9} 个）`);
+  console.log('✔ 新建数据表:', tableId, `（字段 ${created.table?.fields?.length || schema.table.fields.length} 个）`);
 
   const raw = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
   const next = {

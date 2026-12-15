@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "olv92-workbench",
+  "name": "triz-workbench",
   "description": "研发试验工作台：把 TRIZ MCP 的分析结果落进多维表格，并在首页看板呈现任务状态、候选方案与专利证据。",
   "extensions": {
     "com.doubao": {

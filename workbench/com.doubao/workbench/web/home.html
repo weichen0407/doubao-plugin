@@ -137,6 +137,9 @@
 
   /* 详情 */
   .detail { margin-top: 24px; background: var(--bg-content); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .detail-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .detail-header > div { min-width: 0; overflow-wrap: anywhere; }
+  .detail-header .btn { flex-shrink: 0; }
   .detail h3 { font-size: 16px; line-height: 24px; font-weight: 500; margin: 0 0 4px; }
   .detail .meta { font-size: 12px; line-height: 18px; color: var(--text-3); margin-bottom: 14px; }
   .detail .item { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
@@ -145,6 +148,8 @@
   .detail .item .d { font-size: 14px; line-height: 22px; color: var(--text-2); white-space: pre-wrap; }
   .detail .pn { font-size: 12px; line-height: 18px; color: var(--text-3); margin-top: 6px; }
   .detail .empty { color: var(--text-3); font-size: 14px; }
+  .draft-status { margin: 0 0 12px; }
+  .draft-status:empty { display: none; }
 
   @media (max-width: 880px) {
     .page { padding: 20px 20px 148px; }
@@ -205,7 +210,14 @@
     </div>
   </section>
 
-  <section class="detail" id="detail" hidden aria-live="polite"></section>
+  <section class="detail" id="detail" hidden>
+    <header class="detail-header">
+      <div id="detail-heading"></div>
+      <button class="btn primary" id="add-to-draft" type="button" hidden>带入对话</button>
+    </header>
+    <p class="compose-hint draft-status" id="draft-status" role="status"></p>
+    <div id="detail-content" aria-live="polite"></div>
+  </section>
 </main>
 <script src="./home.js"></script>
 </body>

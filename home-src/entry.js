@@ -23,6 +23,10 @@
     rows: document.getElementById('rows'),
     empty: document.getElementById('empty'),
     detail: document.getElementById('detail'),
+    detailHeading: document.getElementById('detail-heading'),
+    detailContent: document.getElementById('detail-content'),
+    draft: document.getElementById('add-to-draft'),
+    draftStatus: document.getElementById('draft-status'),
     source: document.getElementById('source'),
     problem: document.getElementById('problem'),
     submit: document.getElementById('submit'),
@@ -32,6 +36,7 @@
   var pending = new Map();
   var nextId = 1;
   var hostCapabilities = null;
+  var conversationContext = null;
   var handshakeDone = false;
 
   function send(message) {
@@ -39,12 +44,17 @@
   }
 
   window.addEventListener('message', function (event) {
+    if (event.source !== window.parent) return;
     var data = event.data;
     if (!data || data.jsonrpc !== '2.0') return;
 
     // 宿主健康探测，必须应答，否则客户端会判定页面失联
     if (data.method === 'ping') {
       send({ jsonrpc: '2.0', id: data.id, result: {} });
+      return;
+    }
+    if (data.method === 'ui/notifications/host-context-changed') {
+      readConversationContext(data.params);
       return;
     }
 
@@ -56,6 +66,12 @@
       else slot.resolve(data.result);
     }
   });
+
+  function readConversationContext(context) {
+    if (context && Object.prototype.hasOwnProperty.call(context, 'doubao/context')) {
+      conversationContext = context['doubao/context'];
+    }
+  }
 
   function request(method, params, timeoutMs) {
     var id = nextId++;
@@ -75,13 +91,14 @@
     return request(
       'ui/initialize',
       {
-        appInfo: { name: 'olv92-home', version: '1.0.0' },
+        appInfo: { name: 'triz-workbench-home', version: '1.0.0' },
         appCapabilities: { availableDisplayModes: ['fullscreen'] },
         protocolVersion: PROTOCOL_VERSION
       },
       HANDSHAKE_TIMEOUT
     ).then(function (result) {
       hostCapabilities = (result && result.hostCapabilities) || null;
+      readConversationContext(result && result.hostContext);
       send({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} });
       handshakeDone = true;
       console.info('[研发试验台] 工作台宿主握手完成');
@@ -192,6 +209,7 @@
   }
 
   function selectRow(recordId) {
+    if (selectedId !== recordId) setDraftStatus('', '');
     selectedId = recordId;
     renderRows(current);
     renderDetail(findRow(recordId));
@@ -208,9 +226,11 @@
   function renderDetail(row) {
     if (!row) {
       el.detail.hidden = true;
-      el.detail.innerHTML = '';
+      el.detailHeading.innerHTML = '';
+      el.detailContent.innerHTML = '';
       return;
     }
+    el.draft.hidden = current === DEMO || !row.record_id;
     var solutions = (row.solutions || []).filter(Boolean);
     var body = solutions.length
       ? solutions
@@ -231,7 +251,7 @@
           .join('')
       : '<div class="empty">这条记录还没有展开的方案详情。可以让右侧对话里的助手补充，或到多维表格查看原始回执。</div>';
 
-    el.detail.innerHTML =
+    el.detailHeading.innerHTML =
       '<h3>' +
       escapeHtml(row.title) +
       '</h3><div class="meta">' +
@@ -241,10 +261,97 @@
       ' 条' +
       (row.ideaId ? ' · idea ' + escapeHtml(String(row.ideaId).slice(0, 12)) : '') +
       (row.updatedAt ? ' · ' + escapeHtml(row.updatedAt) : '') +
-      '</div>' +
+      '</div>';
+    el.detailContent.innerHTML =
       (row.summary ? '<div class="item"><div class="d">' + escapeHtml(row.summary) + '</div></div>' : '') +
       body;
     el.detail.hidden = false;
+  }
+
+  function setDraftStatus(state, text) {
+    el.draftStatus.setAttribute('data-state', state);
+    el.draftStatus.textContent = text;
+  }
+
+  function draftMessageExtension() {
+    var types = hostCapabilities && hostCapabilities.message;
+    var extensions = hostCapabilities && hostCapabilities.experimental;
+    if (!types || (!types.text && Object.keys(types).length) || !extensions) return null;
+    if (extensions['doubao/message']) return 'doubao/message';
+    if (extensions['openai/message']) return 'openai/message';
+    return null;
+  }
+
+  function taskDraftText(task) {
+    return [
+      '课题：' + task.title,
+      '问题原文：\n' + (task.problem || '未填写'),
+      '候选数：' + task.count,
+      '方案摘要：\n' + (task.summary || '暂无'),
+      '参考专利：\n' + (task.referencePatents || '暂无'),
+      '补充上下文：\n' + (task.additionalContext || '未填写')
+    ].join('\n\n');
+  }
+
+  function draftDestination() {
+    var context = conversationContext;
+    var session = context && context.version === 1 ? context.session : undefined;
+    return { target: session === null ? 'new' : 'active', conversationRef: session && session.conversationRef };
+  }
+
+  function addTaskToDraft() {
+    var recordId = selectedId;
+    if (el.draft.disabled || current === DEMO || !findRow(recordId)) return;
+    var extension = draftMessageExtension();
+    if (!extension) {
+      setDraftStatus('err', '当前豆包宿主不支持带入对话草稿');
+      return;
+    }
+
+    var destination = draftDestination();
+    el.draft.disabled = true;
+    setDraftStatus('busy', '正在读取课题…');
+    callServerTool('task_context', { record_id: recordId })
+      .then(function (task) {
+        if (selectedId !== recordId || !findRow(recordId)) return;
+        var currentDestination = draftDestination();
+        if (currentDestination.target !== destination.target ||
+            currentDestination.conversationRef !== destination.conversationRef) {
+          setDraftStatus('err', '对话已切换，请重新带入');
+          return;
+        }
+        if (!task || task.record_id !== recordId) throw new Error('课题记录已变化，请刷新后重试');
+
+        var text = taskDraftText(task);
+        if (text.length > 20000) throw new Error('课题内容超过豆包草稿的长度上限');
+        setDraftStatus('busy', '正在写入草稿…');
+        return request('ui/message', {
+          role: 'user',
+          content: [{ type: 'text', text: text }],
+          _meta: { [extension]: { target: destination.target, send: false } }
+        }).then(function (result) {
+          if (selectedId !== recordId) return;
+          var outcome = result && result._meta && result._meta['doubao/message'];
+          if (outcome && outcome.status === 'drafted') {
+            setDraftStatus('ok', '已放入对话草稿，可编辑后发送');
+          } else if (outcome && outcome.status === 'cancelled') {
+            setDraftStatus('', '已取消带入');
+          } else {
+            setDraftStatus('err', '未收到草稿确认，请检查对话输入框');
+          }
+        });
+      })
+      .catch(function (err) {
+        if (selectedId !== recordId) return;
+        if (err.message === '请求超时：ui/message') {
+          setDraftStatus('err', '未收到草稿确认，请检查对话输入框');
+          return;
+        }
+        setDraftStatus('err', '带入失败：' + err.message);
+      })
+      .then(function () {
+        el.draft.disabled = false;
+      });
   }
 
   function setConn(state, text) {
@@ -383,6 +490,7 @@
   }
 
   el.submit.addEventListener('click', submitProblem);
+  el.draft.addEventListener('click', addTaskToDraft);
   el.problem.addEventListener('keydown', function (event) {
     // 宿主沙箱禁用表单提交，用 Ctrl/Cmd+Enter 走自己的逻辑
     if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') submitProblem();

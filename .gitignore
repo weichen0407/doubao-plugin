@@ -1,5 +1,5 @@
 .DS_Store
 node_modules/
 /.env
-/olv92-bridge/bridge/config.json
-/olv92-workbench/mcp.json
+/bridge/config.json
+/workbench/mcp.json

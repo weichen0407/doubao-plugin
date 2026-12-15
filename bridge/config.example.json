@@ -22,6 +22,7 @@
     "summary": "方案摘要",
     "topIdea": "首选方案",
     "evidence": "证据",
+    "additionalContext": "补充上下文",
     "ideaId": "idea_id",
     "updatedAt": "回执时间"
   },
