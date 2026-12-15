@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0",
+  "additionalContext": "本工作台围绕「TRIZ 分析结果落库」这一条线工作。多维表格中的 TRIZ 任务记录是唯一事实源：首页看板只读展示任务状态、候选方案数与首选方案；用户询问进度、要求跑分析、要求改状态或补证据时，一律通过 base 服务（board_snapshot / task_enqueue / record_update 等工具）读写真实记录，不得凭对话内容编造任务、方案或专利号。分析任务耗时通常 1-3 分钟，属于异步任务：先用 task_enqueue 入队，再轮询 board_snapshot 看状态。",
+  "reconfig": {
+    "home": {
+      "mode": "takeover",
+      "entrypoint": {
+        "type": "global",
+        "target": {
+          "type": "html",
+          "html": {
+            "path": "web/home.html"
+          }
+        }
+      },
+      "conversationOpenMode": "right-workspace"
+    }
+  }
+}

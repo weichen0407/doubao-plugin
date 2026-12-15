@@ -1,0 +1,16 @@
+{
+  "name": "triz-base-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TRIZ MCP → 飞书多维表格 桥接服务（同时向工作台暴露 MCP 工具）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node server.js --check",
+    "init": "node server.js --init",
+    "once": "node server.js --once"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

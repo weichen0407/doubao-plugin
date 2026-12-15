@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>研发试验台</title>
+<style>
+  :root {
+    --bg-page: #F9F9F9;
+    --bg-content: #FFFFFF;
+    --bg-subtle: rgba(0, 0, 0, 0.03);
+    --text-1: #000000;
+    --text-2: rgba(0, 0, 0, 0.50);
+    --text-3: rgba(0, 0, 0, 0.35);
+    --line: rgba(0, 0, 0, 0.10);
+    --line-strong: rgba(0, 0, 0, 0.15);
+    --accent: #0066FF;
+    --ok: #34C759;
+    --warn: #FF9500;
+    --err: #FF3B30;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-page: #1F1F1F;
+      --bg-content: rgba(255, 255, 255, 0.05);
+      --bg-subtle: rgba(255, 255, 255, 0.03);
+      --text-1: rgba(255, 255, 255, 0.85);
+      --text-2: rgba(255, 255, 255, 0.50);
+      --text-3: rgba(255, 255, 255, 0.35);
+      --line: rgba(255, 255, 255, 0.10);
+      --line-strong: rgba(255, 255, 255, 0.15);
+      --accent: #378DFF;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg-page);
+    color: var(--text-1);
+    font-family: "PingFang SC", "SF Pro", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    font-size: 14px;
+    line-height: 22px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 1000px; margin: 0 auto; padding: 24px 40px 148px; }
+
+  /* 头部 */
+  .hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+  .hd h1 { font-size: 18px; line-height: 27px; font-weight: 500; margin: 0; }
+  .hd .sub { font-size: 12px; line-height: 18px; color: var(--text-2); margin: 4px 0 0; }
+  .hd-actions { display: flex; align-items: center; gap: 8px; padding-top: 2px; }
+  .conn { font-size: 12px; line-height: 18px; color: var(--text-3); white-space: nowrap; }
+  .conn[data-state="live"] { color: var(--ok); }
+  .conn[data-state="demo"] { color: var(--warn); }
+  .conn[data-state="error"] { color: var(--err); }
+  .btn {
+    font: inherit; font-size: 12px; line-height: 18px; color: var(--text-1);
+    background: var(--bg-content); border: 1px solid var(--line-strong);
+    border-radius: 6px; padding: 5px 12px; cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--text-3); }
+  .btn:disabled { color: var(--text-3); cursor: default; }
+
+  /* 提交区 */
+  .compose {
+    background: var(--bg-content); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px; margin-bottom: 24px;
+  }
+  .compose textarea {
+    display: block; width: 100%; min-height: 56px; resize: vertical;
+    font: inherit; color: var(--text-1); background: var(--bg-subtle);
+    border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+  }
+  .compose textarea::placeholder { color: var(--text-3); }
+  .compose textarea:focus { outline: none; border-color: var(--accent); }
+  .compose-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+  .compose-hint { font-size: 12px; line-height: 18px; color: var(--text-3); }
+  .compose-hint[data-state="ok"] { color: var(--ok); }
+  .compose-hint[data-state="err"] { color: var(--err); }
+  .compose-hint[data-state="busy"] { color: var(--accent); }
+  .btn.primary {
+    color: #fff; background: var(--accent); border-color: var(--accent); font-weight: 500;
+  }
+  .btn.primary:hover:not(:disabled) { opacity: 0.9; }
+  .btn.primary:disabled { color: rgba(255, 255, 255, 0.7); background: var(--accent); opacity: 0.5; }
+
+  /* 指标卡 */  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-bottom: 32px; }
+  .stat { background: var(--bg-content); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .stat .k { font-size: 12px; line-height: 18px; color: var(--text-2); }
+  .stat .v { font-size: 24px; line-height: 32px; font-weight: 500; margin-top: 2px; }
+  .stat .v small { font-size: 12px; font-weight: 400; color: var(--text-3); margin-left: 4px; }
+
+  /* 分区 */
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .sec-head h2 { font-size: 16px; line-height: 32px; font-weight: 500; margin: 0; }
+  .sec-note { font-size: 12px; line-height: 18px; color: var(--text-3); }
+
+  /* 表格 */
+  .table { background: var(--bg-content); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 2.4fr) 88px 64px minmax(0, 1.6fr) 92px;
+    gap: 12px; align-items: center;
+    padding: 12px 16px; border-top: 1px solid var(--line);
+  }
+  .row:first-child { border-top: 0; }
+  .row.head { background: var(--bg-subtle); font-size: 12px; color: var(--text-2); padding-top: 8px; padding-bottom: 8px; }
+  .row.body { cursor: pointer; }
+  .row.body:hover { background: var(--bg-subtle); }
+  .row.body[aria-selected="true"] { background: var(--bg-subtle); box-shadow: inset 2px 0 0 var(--accent); }
+  .cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cell.num { font-variant-numeric: tabular-nums; }
+  .cell.muted { color: var(--text-2); font-size: 12px; }
+  .pill {
+    display: inline-block; font-size: 12px; line-height: 18px; padding: 1px 8px;
+    border-radius: 9999px; border: 1px solid currentColor;
+  }
+  .pill.done { color: var(--ok); }
+  .pill.running { color: var(--accent); }
+  .pill.pending { color: var(--text-2); }
+  .pill.failed { color: var(--err); }
+
+  /* 空态 / 引导 */
+  .state {
+    background: var(--bg-content); border: 1px solid var(--line); border-radius: 12px;
+    padding: 24px; color: var(--text-2);
+  }
+  .state h3 { font-size: 16px; line-height: 24px; font-weight: 500; color: var(--text-1); margin: 0 0 6px; }
+  .state p { margin: 0 0 12px; }
+  .state ol { margin: 0; padding-left: 20px; }
+  .state li { margin-bottom: 6px; }
+  .state code {
+    font-family: "SF Mono", ui-monospace, Menlo, monospace;
+    font-size: 12px; background: var(--bg-subtle); border: 1px solid var(--line);
+    border-radius: 6px; padding: 0 4px;
+  }
+
+  /* 详情 */
+  .detail { margin-top: 24px; background: var(--bg-content); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .detail h3 { font-size: 16px; line-height: 24px; font-weight: 500; margin: 0 0 4px; }
+  .detail .meta { font-size: 12px; line-height: 18px; color: var(--text-3); margin-bottom: 14px; }
+  .detail .item { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+  .detail .item:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+  .detail .item .t { font-size: 14px; line-height: 22px; font-weight: 500; margin-bottom: 4px; }
+  .detail .item .d { font-size: 14px; line-height: 22px; color: var(--text-2); white-space: pre-wrap; }
+  .detail .pn { font-size: 12px; line-height: 18px; color: var(--text-3); margin-top: 6px; }
+  .detail .empty { color: var(--text-3); font-size: 14px; }
+
+  @media (max-width: 880px) {
+    .page { padding: 20px 20px 148px; }
+    .stats { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .row { grid-template-columns: minmax(0, 1fr) 80px; row-gap: 4px; }
+    .row > :nth-child(3), .row > :nth-child(4), .row > :nth-child(5) { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="hd">
+    <div>
+      <h1>研发试验台</h1>
+      <p class="sub">TRIZ 任务队列 · 概念方案回执 · 专利证据</p>
+    </div>
+    <div class="hd-actions">
+      <span class="conn" id="conn" data-state="connecting">连接中…</span>
+      <button class="btn" id="refresh" type="button">刷新</button>
+    </div>
+  </header>
+
+  <section class="compose">
+    <textarea id="problem" rows="2" placeholder="写清部件、工况和失效现象，例如：粉尘环境下快拆背舱的防尘密封圈被砂尘刮伤，拆装时横向摩擦导致密封失效，如何改进结构"></textarea>
+    <div class="compose-bar">
+      <span class="compose-hint" id="compose-hint">提交后写入多维表格，后台跑 TRIZ，约 2 分钟回填方案</span>
+      <button class="btn primary" id="submit" type="button">提交</button>
+    </div>
+  </section>
+
+  <section class="stats" id="stats" hidden aria-label="概览"></section>
+
+  <section>
+    <div class="sec-head">
+      <h2>任务队列</h2>
+      <span class="sec-note" id="source">—</span>
+    </div>
+
+    <div class="table" id="table" hidden role="table" aria-label="TRIZ 任务队列">
+      <div class="row head" role="row">
+        <div class="cell" role="columnheader">课题</div>
+        <div class="cell" role="columnheader">状态</div>
+        <div class="cell" role="columnheader">候选</div>
+        <div class="cell" role="columnheader">首选方案</div>
+        <div class="cell" role="columnheader">回执时间</div>
+      </div>
+      <div id="rows"></div>
+    </div>
+
+    <div class="state" id="empty" role="status">
+      <h3>还没有接入数据</h3>
+      <p>首页数据来自多维表格里的 TRIZ 任务记录。接入分三步：</p>
+      <ol>
+        <li>在任意一台有公网 HTTPS 的服务器上启动包内的 <code>bridge</code> 服务，配好飞书应用凭证与目标表。</li>
+        <li>把该服务的地址填进本工程的 <code>mcp.json</code>，服务键固定为 <code>base</code>。</li>
+        <li>重新上传工作台。看板会按 <code>board_snapshot</code> 工具的返回渲染。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="detail" id="detail" hidden aria-live="polite"></section>
+</main>
+<script src="./home.js"></script>
+</body>
+</html>

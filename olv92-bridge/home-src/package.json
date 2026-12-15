@@ -1,0 +1,11 @@
+{
+  "name": "olv92-home-build",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "esbuild entry.js --minify --target=es2019 --outfile=../../olv92-workbench/com.doubao/workbench/web/home.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

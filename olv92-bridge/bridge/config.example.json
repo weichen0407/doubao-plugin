@@ -1,0 +1,34 @@
+{
+  "port": 8787,
+  "feishu": {
+    "baseUrl": "https://open.feishu.cn",
+    "appId": "",
+    "appSecret": "",
+    "appToken": "",
+    "tableId": ""
+  },
+  "triz": {
+    "url": "",
+    "language": "cn",
+    "timeoutMs": 300000,
+    "count": 3,
+    "probe": ""
+  },
+  "fields": {
+    "title": "课题",
+    "status": "状态",
+    "problem": "问题描述",
+    "count": "候选数",
+    "summary": "方案摘要",
+    "topIdea": "首选方案",
+    "evidence": "证据",
+    "ideaId": "idea_id",
+    "updatedAt": "回执时间"
+  },
+  "statusValues": {
+    "pending": "待跑",
+    "running": "运行中",
+    "done": "完成",
+    "failed": "失败"
+  }
+}
